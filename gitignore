@@ -1,0 +1,39 @@
+# Données Kaggle (licence : pas de redistribution) – à télécharger depuis Kaggle
+imgs/
+train/
+test/
+data/
+*.zip
+driver_imgs_list.csv
+split_par_conducteur.csv
+sample_submission.csv
+
+# Modèles entraînés (trop lourds pour GitHub)
+*.pt
+*.pth
+*.h5
+*.onnx
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+
+# LaTeX (fichiers de compilation)
+*.aux
+*.log
+*.out
+*.toc
+*.nav
+*.snm
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Système
+.DS_Store
+Thumbs.db
+desktop.ini
