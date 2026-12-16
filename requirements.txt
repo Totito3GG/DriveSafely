@@ -1,0 +1,19 @@
+# DriveSafely – dépendances Python
+#
+# IMPORTANT – PyTorch avec la carte graphique NVIDIA (RTX 4060) :
+# installer torch et torchvision AVANT ce fichier, avec la commande donnée
+# sur https://pytorch.org/get-started/locally/ (Windows, Pip, Python, CUDA).
+# Sinon pip installe une version qui n'utilise que le processeur.
+#
+# Puis, dans l'environnement .venv activé :
+#     pip install -r requirements.txt
+
+# Étape 4 – prétraitement
+opencv-python>=4.8
+numpy>=1.24
+pandas>=2.0
+matplotlib>=3.7
+
+# Étape 5 et suivantes – modèles
+torch>=2.2
+torchvision>=0.17
