@@ -3,7 +3,7 @@
 Ce fichier résume tout ce qui a été décidé jusqu'ici. Il sert à synchroniser le binôme
 (et son assistant IA) sur l'état exact du projet.
 
-**Dernière mise à jour : 16 décembre 2026 – étape 4 terminée**
+**Dernière mise à jour : 16 décembre 2026 – étape 5 en cours (code des modèles prêt, mesures à lancer)**
 
 ---
 
@@ -99,7 +99,7 @@ Statistiques sur les images (taille, luminosité, quasi-doublons) : code prêt d
 | 2. Objectifs de l'application | ✅ |
 | 3. Identifier et décrire la base | ✅ |
 | 4. Préparer et nettoyer les données | ✅ Terminée (6 parties, voir ci-dessous) |
-| **5. Choix des méthodes d'IA** | ⏭️ **Prochaine étape** |
+| **5. Choix des méthodes d'IA** | 🟡 **En cours** : candidats expliqués et codés, mesures à lancer, choix à faire (partie D) |
 | 6. Développement et entraînement | ⏳ |
 | 7. Évaluation | ⏳ |
 | 8. Modèle → fonctionnalité (logique d'alerte) | ⏳ (conçue sur papier) |
@@ -134,9 +134,36 @@ Analyse de besoin A–H : ✅ faite (rapport d'état d'avancement).
 Entraînement sur le **PC local (RTX 4060, 8 Go)**. Kaggle (2 × T4) en secours et pour
 les statistiques sur les images.
 
-### Étape 5 – architectures candidates (à expliquer une par une avant de choisir)
+### Étape 5 – choix des méthodes d'IA (en cours)
 
-ResNet-50 (référence), EfficientNet-B0, MobileNetV3 (léger, temps réel), un petit CNN personnalisé.
+| Partie | Contenu | État |
+|---|---|---|
+| A. Du filtre au CNN | Convolution du ch. 4 → noyaux appris ; couches : contours → formes → comportements ; sortie softmax → p = 1 − P(c0) | ✅ expliquée |
+| B. Apprentissage par transfert | Poids ImageNet ; on garde le corps, on remplace la tête (1 000 → 10) ; gel de la tête, puis fine-tuning de tout le réseau | ✅ expliquée |
+| C. Les 4 candidats | Voir tableau ci-dessous | ✅ expliqués |
+| Code | `src/modeles.py` + `src/mesurer_modeles.py` | ✅ écrit, ⏳ à lancer sur le PC (RTX 4060) |
+| D. Critères et choix | À partir des mesures (taille, vitesse CPU/GPU, budget 100 ms) puis des résultats d'entraînement | ⏳ |
+
+| Candidat (`creer_modele`) | Rôle | Paramètres (tête à 10 sorties) | Poids de départ |
+|---|---|---|---|
+| `resnet50` | Référence | 23,5 M | ImageNet `IMAGENET1K_V1` |
+| `efficientnet_b0` | Compromis précision / légèreté | 4,0 M | ImageNet `IMAGENET1K_V1` |
+| `mobilenet_v3_large` | Temps réel embarqué | 4,2 M | ImageNet `IMAGENET1K_V1` |
+| `petit_cnn` | Témoin (4 blocs conv 3×3 → BN → ReLU → max-pool) | 0,4 M | aucun (à partir de zéro) |
+
+- Les chiffres « 25,6 M / 5,3 M / 5,5 M » des articles comptent la tête ImageNet à 1 000 sorties ;
+  avec notre tête à 10 sorties, on obtient 23,5 M / 4,0 M / 4,2 M.
+- Poids `IMAGENET1K_V1` partout, pour rester cohérent avec les précisions ImageNet expliquées
+  (≈ 76 % / 77 % / 75 %). Une version V2 existe pour ResNet-50 et MobileNetV3 (option à discuter).
+- **Budget temps réel :** 100 ms par image (séquences simulées à 10 images/s), prétraitement compris.
+- **Pas de segmentation ni de détection d'objets :** classification d'images entières (pas de masques dans State Farm).
+- Seuillage avec hystérésis et morphologie 1D (ch. 4) serviront à la logique d'alerte (étape 8), pas aux images.
+
+**À faire (Mustapha, PC avec RTX 4060), dans `.venv` :**
+1. Installer PyTorch avec CUDA (commande de pytorch.org), puis `pip install -r requirements.txt`.
+2. `python src/modeles.py` → les 4 modèles donnent 10 probabilités (télécharge les poids ImageNet).
+3. `python src/mesurer_modeles.py` → `resultats/etape5_mesures_modeles.csv` et `.png`.
+4. Committer le dossier `resultats/` et reporter les temps CPU / GPU ici.
 
 ## 6. Règles de travail du binôme
 
