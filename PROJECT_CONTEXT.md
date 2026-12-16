@@ -1,4 +1,4 @@
-# VigiDrive – Contexte du projet (à lire en premier)
+# DriveSafely – Contexte du projet (à lire en premier)
 
 Ce fichier résume tout ce qui a été décidé jusqu'ici. Il sert à synchroniser le binôme
 (et son assistant IA) sur l'état exact du projet.
@@ -9,7 +9,7 @@ Ce fichier résume tout ce qui a été décidé jusqu'ici. Il sert à synchronis
 
 ## 1. Le projet
 
-- **Nom de l'application :** VigiDrive
+- **Nom de l'application :** DriveSafely
 - **Module :** Vision par ordinateur + Développement d'applications intelligentes
 - **Sujet 10 :** Détection de la distraction du conducteur et conception d'un système d'alerte
 - **Les 3 volets du sujet :**
