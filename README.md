@@ -55,6 +55,40 @@ reconnaissance en une **décision d'alerte fiable**.
 3. Ou travailler directement dans un notebook Kaggle attaché à la compétition
    (les images y sont déjà disponibles).
 
+## Installation (Windows, invite de commandes)
+
+Garder le projet **hors de OneDrive** (des milliers d'images à synchroniser), par exemple
+dans `C:\Projets` :
+
+```bat
+mkdir C:\Projets
+cd /d C:\Projets
+git clone https://github.com/Totito3GG/VigiDrive.git
+cd VigiDrive
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+Installer **PyTorch avec le GPU** avec la commande donnée sur
+<https://pytorch.org/get-started/locally/> (Windows, Pip, CUDA), puis le reste :
+
+```bat
+pip install -r requirements.txt
+```
+
+Placer l'archive Kaggle dans `data\`, puis extraire seulement l'entraînement
+(les 79 726 images de test n'ont pas d'étiquettes) et lancer l'étape 4 :
+
+```bat
+tar -xf data\state-farm-distracted-driver-detection.zip -C data imgs/train driver_imgs_list.csv
+python src/verifier_images.py
+python src/split_par_conducteur.py
+python src/redimensionner_images.py
+```
+
+Résultats attendus : 22 424 images utilisables, puis 15 682 / 3 355 / 3 387 images
+(entraînement / validation / test).
+
 ## Approche
 
 - **Évaluation sur des conducteurs non vus :** les données sont découpées par conducteur
