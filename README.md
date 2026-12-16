@@ -1,4 +1,4 @@
-# VigiDrive
+# DriveSafely
 
 **Détection de la distraction du conducteur et système d'alerte**
 
@@ -15,7 +15,7 @@ que s'il alerte **au bon moment**, sans fausses alarmes répétées qui poussera
 VigiDrive ne se limite donc pas à reconnaître ce que fait le conducteur : il transforme cette
 reconnaissance en une **décision d'alerte fiable**.
 
-## Ce que fait VigiDrive
+## Ce que fait DriveSafely
 
 1. **Reconnaître le comportement** du conducteur à partir d'une image de caméra embarquée
    (10 comportements : conduite sûre et 9 distractions).
