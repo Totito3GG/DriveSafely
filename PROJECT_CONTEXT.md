@@ -3,7 +3,7 @@
 Ce fichier résume tout ce qui a été décidé jusqu'ici. Il sert à synchroniser le binôme
 (et son assistant IA) sur l'état exact du projet.
 
-**Dernière mise à jour : 15 décembre 2026**
+**Dernière mise à jour : 16 décembre 2026 – étape 4 terminée**
 
 ---
 
@@ -98,8 +98,8 @@ Statistiques sur les images (taille, luminosité, quasi-doublons) : code prêt d
 | 1. Comprendre la problématique | ✅ |
 | 2. Objectifs de l'application | ✅ |
 | 3. Identifier et décrire la base | ✅ |
-| **4. Préparer et nettoyer les données** | 🔄 **En cours** – partie 1/6 expliquée |
-| 5. Choix des méthodes d'IA | ⏳ |
+| 4. Préparer et nettoyer les données | ✅ Terminée (6 parties, voir ci-dessous) |
+| **5. Choix des méthodes d'IA** | ⏭️ **Prochaine étape** |
 | 6. Développement et entraînement | ⏳ |
 | 7. Évaluation | ⏳ |
 | 8. Modèle → fonctionnalité (logique d'alerte) | ⏳ (conçue sur papier) |
@@ -110,18 +110,29 @@ Statistiques sur les images (taille, luminosité, quasi-doublons) : code prêt d
 
 Analyse de besoin A–H : ✅ faite (rapport d'état d'avancement).
 
-### Étape 4 – plan du prétraitement (6 parties)
+### Étape 4 – prétraitement (terminée, exécutée sur le PC local)
 
-1. ✅ **Vérifier les images** : lisibles ? 640 × 480 en couleur ? On retire les illisibles.
-   Les quasi-doublons sont **gardés** (toujours même conducteur → même jeu, pas de fuite).
-2. ⏭️ **Découpage par conducteur** ← **prochaine partie à expliquer**
-3. Redimensionnement 640 × 480 → 224 × 224
-4. Normalisation des pixels (statistiques ImageNet)
-5. Augmentation de données – **entraînement uniquement**, **sans retournement horizontal**
-   (il inverserait main gauche / main droite : c1↔c3, c2↔c4)
-6. Sauvegarde du pipeline (pour que l'application prépare les images exactement comme à l'entraînement)
+| Partie | Fichier | Résultat |
+|---|---|---|
+| 1. Vérifier les images | `src/verifier_images.py` | 22 424 / 22 424 utilisables, 0 problème, toutes en 640 × 480 couleur |
+| 2. Découpage par conducteur | `config/split.json` + `src/split_par_conducteur.py` | `data/splits/train.csv`, `val.csv`, `test.csv` (15 682 / 3 355 / 3 387), écart max 0,7 point |
+| 3. Redimensionnement | `src/redimensionner_images.py` | `data/imgs_224/` : 22 424 images 224 × 224 (image entière, INTER_AREA, JPEG qualité 95) |
+| 4. Normalisation | `src/pretraitement.py` → `normaliser()` | BGR→RGB, /255, moyenne et écart-type ImageNet, ordre 3 × 224 × 224 |
+| 5. Augmentation | `src/pretraitement.py` → `augmenter()` | Entraînement uniquement : rotation ±10°, zoom 90–110 %, décalage ±5 %, contraste et luminosité ±20 % (proportionnelle). **Jamais de retournement horizontal** |
+| 6. Sauvegarde du pipeline | `config/pretraitement.json` | Recette unique (taille, normalisation, augmentation, ordre des classes) lue par l'entraînement **et** l'application |
 
-Aucun code de prétraitement n'a encore été écrit.
+- **Fonction à utiliser partout :** `preparer_image(img_bgr, entrainement=True/False)` dans `src/pretraitement.py`.
+  Elle accepte aussi une image caméra 640 × 480 (redimensionnée avec la même méthode).
+- Les quasi-doublons sont **gardés** (toujours même conducteur → même jeu, pas de fuite).
+- À l'étape 6, chaque modèle sera sauvegardé avec sa recette :
+  `models/vigidrive_v1/` = `modele.pt` + copie de `pretraitement.json` + `split.json` + `historique.csv`.
+- Le dossier `data/` n'est pas sur GitHub (licence Kaggle). Pour le recréer : télécharger le
+  dataset dans `data/`, puis lancer `verifier_images.py`, `split_par_conducteur.py`, `redimensionner_images.py`.
+
+### Matériel d'entraînement
+
+Entraînement sur le **PC local (RTX 4060, 8 Go)**. Kaggle (2 × T4) en secours et pour
+les statistiques sur les images.
 
 ### Étape 5 – architectures candidates (à expliquer une par une avant de choisir)
 

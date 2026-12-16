@@ -11,6 +11,9 @@ pour préparer chaque image de la même façon.
 Lancé directement, il montre un aperçu de l'augmentation sur de vraies images :
     python src/pretraitement.py
 """
+import json
+from pathlib import Path
+
 import cv2
 import numpy as np
 
