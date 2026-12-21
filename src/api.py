@@ -4,6 +4,8 @@ DriveSafely – Étape 10 : l'API (FastAPI), sur le modèle du TP3.
 Comptes            POST /api/auth/inscription · POST /api/auth/connexion · GET /api/auth/moi
 Analyse            POST /api/predire (une image ; ?explication=true ajoute la carte Grad-CAM)
 Conduite en direct POST /api/flux/{session}/image (prédiction + état de l'alerte) · POST /api/flux/{session}/terminer
+Simulation         GET /api/simulation (trajet reconstitué avec des images de conducteurs de TEST)
+                   GET /api/simulation/image/{classe}/{image}
 Suivi              GET /api/statistiques · GET /api/historique · DELETE /api/historique
 Le modèle          GET /api/modele (résultats des étapes 5 à 8) · GET /api/figures/{nom}.png
 Service            GET /api/sante · GET /api/classes
@@ -184,6 +186,55 @@ def flux_terminer(session: str, utilisateur=Depends(utilisateur_courant)):
     if sessions.get(session, {}).get("utilisateur") == utilisateur["id"]:
         sessions.pop(session, None)
     return {"statut": "terminé"}
+
+
+# ---------------------------------------------------------------- simulation (démonstration sans caméra)
+DOSSIER_IMAGES = RACINE / "data" / "imgs_224"
+FICHIER_TEST = RACINE / "data" / "splits" / "test.csv"
+
+
+@app.get("/api/simulation")
+def simulation(duree_s: int = Query(60, ge=20, le=180), graine: int | None = None,
+               utilisateur=Depends(utilisateur_courant)):
+    """Trajet simulé comme à l'étape 8 : conduite sûre 8 à 20 s, puis une distraction de 2 à 8 s, etc.
+    Images de conducteurs de TEST (jamais vus à l'entraînement), chaque image tenue 0,5 s à 10 images/s.
+    Renvoie la suite des images avec la vraie classe, pour comparer vérité et prédiction à l'écran."""
+    if not FICHIER_TEST.exists():
+        raise HTTPException(404, "Images de test absentes (data/splits/test.csv) : lancer l'étape 4.")
+    df = pd.read_csv(FICHIER_TEST)
+    rng = np.random.default_rng(graine)
+    conducteur = rng.choice(sorted(df.subject.unique()))
+    g = df[df.subject == conducteur]
+    segments, t = [], 0
+    while t < duree_s:
+        n = int(rng.uniform(8, 20))
+        segments.append(("c0", n))
+        t += n
+        if t < duree_s:
+            c = f"c{rng.integers(1, 10)}"
+            n = int(rng.uniform(2, 8))
+            segments.append((c, n))
+            t += n
+    images = []
+    for classe, secondes in segments:
+        lignes = g[g.classname == classe]
+        if lignes.empty:
+            continue
+        for _ in range(secondes * 2):                        # une image toutes les 0,5 s
+            r = lignes.iloc[int(rng.integers(len(lignes)))]
+            images.append({"classe": classe, "image": r.img})
+    return {"conducteur": conducteur, "images_par_seconde": reglages.images_par_seconde,
+            "tenue_images": 5, "suite": images}
+
+
+@app.get("/api/simulation/image/{classe}/{image}")
+def simulation_image(classe: str, image: str, utilisateur=Depends(utilisateur_courant)):
+    if not re.fullmatch(r"c\d", classe) or not re.fullmatch(r"img_\d+\.jpg", image):
+        raise HTTPException(400, "Nom d'image invalide.")
+    chemin = DOSSIER_IMAGES / classe / image
+    if not chemin.exists():
+        raise HTTPException(404, "Image introuvable.")
+    return FileResponse(chemin, media_type="image/jpeg")
 
 
 # ---------------------------------------------------------------- suivi
