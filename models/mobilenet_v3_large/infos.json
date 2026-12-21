@@ -1,0 +1,25 @@
+{
+  "modele": "mobilenet_v3_large",
+  "variante": "base",
+  "dossier": "mobilenet_v3_large",
+  "role": "Temps réel",
+  "meilleure_epoque": 7,
+  "val_f1_macro": 0.81,
+  "duree_min": 5.0,
+  "appareil": "cuda",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "reglages": {
+    "epoques_gel": 2,
+    "epoques_fine": 6,
+    "epoques_petit": 12,
+    "lr_tete": 0.001,
+    "lr_fine": 0.0001,
+    "lr_petit": 0.001,
+    "batch": 32,
+    "workers": 4,
+    "limite": null,
+    "graine": 42,
+    "sans_poids": false,
+    "variante": "base"
+  }
+}

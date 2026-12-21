@@ -1,7 +1,7 @@
 {
-  "alpha": 0.3,
+  "alpha": 0.2,
   "seuil_haut": 0.7,
-  "seuil_bas": 0.4,
+  "seuil_bas": 0.5,
   "duree_min_s": {
     "elevee": 1.0,
     "moyenne": 2.0,

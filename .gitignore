@@ -14,6 +14,11 @@ sample_submission.csv
 *.h5
 *.onnx
 
+# Résultats qui contiennent des données Kaggle (photos ou liste d'images)
+resultats/predictions/
+resultats/gradcam_*.png
+resultats/etape5_apercu_variantes.png
+
 # Python / Jupyter
 __pycache__/
 *.pyc
