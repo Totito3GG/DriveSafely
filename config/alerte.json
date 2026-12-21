@@ -1,0 +1,12 @@
+{
+  "alpha": 0.3,
+  "seuil_haut": 0.7,
+  "seuil_bas": 0.4,
+  "duree_min_s": {
+    "elevee": 1.0,
+    "moyenne": 2.0,
+    "faible": 3.0
+  },
+  "repos_s": 5.0,
+  "images_par_seconde": 10
+}
