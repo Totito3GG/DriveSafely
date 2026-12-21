@@ -95,6 +95,14 @@ export const api = {
     requete(`/api/predire?explication=${explication}`, { methode: 'POST', fichier }),
   imageFlux: (session, fichier) => requete(`/api/flux/${session}/image`, { methode: 'POST', fichier }),
   terminerFlux: (session) => requete(`/api/flux/${session}/terminer`, { methode: 'POST' }),
+  simulation: (dureeS = 60) => requete(`/api/simulation?duree_s=${dureeS}`),
+  imageSimulation: async (classe, image) => {
+    const reponse = await fetch(`${URL_API}/api/simulation/image/${classe}/${image}`, {
+      headers: { Authorization: `Bearer ${lireJeton()}` },
+    })
+    if (!reponse.ok) throw new Error('Image de simulation introuvable.')
+    return reponse.blob()
+  },
   statistiques: () => requete('/api/statistiques'),
   historique: () => requete('/api/historique'),
   effacerHistorique: () => requete('/api/historique', { methode: 'DELETE' }),
