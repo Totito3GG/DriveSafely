@@ -18,3 +18,8 @@ scikit-learn>=1.3
 # Étapes 5 à 7 – modèles, entraînement, métriques
 torch>=2.2
 torchvision>=0.17
+
+# Étapes 9 et 10 – démonstration et API
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
