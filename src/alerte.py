@@ -113,3 +113,54 @@ class AlerteImageParImage:
         nouvelle = self.p_lisse >= self.seuil and not self.au_dessus
         self.au_dessus = self.p_lisse >= self.seuil
         return {"alerte": nouvelle, "p": p, "p_lisse": self.p_lisse}
+
+
+class AlerteMorphologie:
+    """Variante du chapitre 4 : morphologie mathématique 1D sur la suite des décisions image par image.
+
+    d(t) = 1 si p(t) ≥ seuil. On applique, en ligne :
+      - une OUVERTURE (érosion puis dilatation) d'élément structurant de `longueur_ouverture` images :
+        une suite de 1 plus courte disparaît (fausse alarme isolée) ;
+      - une FERMETURE de `longueur_fermeture` images : un trou de 0 plus court est comblé
+        (une distraction coupée par une image mal classée reste une seule distraction).
+    L'alerte part au début de chaque objet conservé, avec le même temps de repos.
+    """
+
+    def __init__(self, seuil=0.5, longueur_ouverture=10, longueur_fermeture=5, repos_s=5.0, ips=10):
+        self.seuil, self.lo, self.lf = seuil, longueur_ouverture, longueur_fermeture
+        self.repos = int(repos_s * ips)
+        self.reinitialiser()
+
+    def reinitialiser(self):
+        self.suite_1, self.suite_0, self.actif, self.depuis_alerte = 0, 0, False, 10 ** 9
+
+    def mettre_a_jour(self, probas):
+        d = (1.0 - float(probas[0])) >= self.seuil
+        self.depuis_alerte += 1
+        if d:
+            self.suite_1, self.suite_0 = self.suite_1 + 1, 0
+        else:
+            self.suite_0, self.suite_1 = self.suite_0 + 1, 0
+        nouvelle = False
+        if not self.actif and self.suite_1 >= self.lo:        # l'objet survit à l'ouverture
+            self.actif = True
+            if self.depuis_alerte >= self.repos:
+                nouvelle, self.depuis_alerte = True, 0
+        elif self.actif and self.suite_0 > self.lf:           # trou trop long : la fermeture ne le comble pas
+            self.actif = False
+        return {"alerte": nouvelle, "etat": "alerte" if self.actif else "calme"}
+
+
+def seuil_otsu(valeurs, niveaux=256):
+    """Ch. 4 : seuil T* qui maximise la variance inter-classes σ²_B(T) = w0 · w1 · (μ0 − μ1)²
+    sur l'histogramme des probabilités (ici, les p de distraction de la validation)."""
+    hist, bords = np.histogram(np.clip(valeurs, 0, 1), bins=niveaux, range=(0, 1))
+    p = hist / max(hist.sum(), 1)
+    centres = (bords[:-1] + bords[1:]) / 2
+    w0 = np.cumsum(p)
+    mu = np.cumsum(p * centres)
+    mu_t = mu[-1]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        sigma_b = (mu_t * w0 - mu) ** 2 / (w0 * (1 - w0))
+    sigma_b = np.nan_to_num(sigma_b)
+    return float(centres[int(np.argmax(sigma_b))])        # premier maximum (convention OpenCV)

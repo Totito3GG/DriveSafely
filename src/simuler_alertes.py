@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from alerte import CLASSES, AlerteImageParImage, LogiqueAlerte, ReglagesAlerte
+from alerte import CLASSES, AlerteImageParImage, AlerteMorphologie, LogiqueAlerte, ReglagesAlerte, seuil_otsu
 
 RACINE = Path(__file__).resolve().parent.parent
 DOSSIER_RESULTATS = RACINE / "resultats"
@@ -201,7 +201,8 @@ def choisir_modele(nom):
     resume = DOSSIER_RESULTATS / "etape7_resume.csv"
     if resume.exists():
         r = pd.read_csv(resume)
-        return r[r.jeu == "val"].sort_values("f1_macro", ascending=False).modele.iloc[0]  # choix sur la validation
+        cle = "dossier" if "dossier" in r.columns else "modele"
+        return r[r.jeu == "val"].sort_values("f1_macro", ascending=False)[cle].iloc[0]  # choix sur la validation
     return "efficientnet_b0"
 
 
@@ -243,10 +244,16 @@ def main():
     print(f"Réglages retenus (validation) : alpha {reglages.alpha}, seuil haut {reglages.seuil_haut}, "
           f"seuil bas {reglages.seuil_bas} -> config/alerte.json")
 
-    # Évaluation unique sur le TEST : 3 variantes
+    # Seuil d'Otsu (ch. 4) calculé sur les probabilités de distraction de la VALIDATION
+    t_otsu = seuil_otsu(1 - pred_val["P_c0"].to_numpy())
+    print(f"Seuil d'Otsu sur la validation : {t_otsu:.3f}")
+
+    # Évaluation unique sur le TEST : 5 variantes
     variantes = {
         "Image par image (seuil 0,5)": lambda: AlerteImageParImage(0.5, alpha=1.0),
         "Lissage seul (seuil 0,5)": lambda: AlerteImageParImage(0.5, alpha=reglages.alpha),
+        f"Lissage + seuil d'Otsu ({t_otsu:.2f})": lambda: AlerteImageParImage(t_otsu, alpha=reglages.alpha),
+        "Morphologie 1D (ouverture 1 s + fermeture 0,5 s)": lambda: AlerteMorphologie(0.5, 10, 5),
         "DriveSafely (lissage + hystérésis + durée + repos)": lambda: LogiqueAlerte(reglages),
     }
     lignes, erreurs_finales = [], []
