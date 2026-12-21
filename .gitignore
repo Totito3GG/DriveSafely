@@ -37,3 +37,7 @@ venv/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Interface React (étape 9)
+node_modules/
+app/dist/
