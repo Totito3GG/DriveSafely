@@ -26,17 +26,17 @@ def lire_jeu(jeu, limite=None, graine=0):
     `limite` : ne garder que quelques images par classe (essai rapide du code)."""
     df = pd.read_csv(DOSSIER_SPLITS / f"{jeu}.csv")
     if limite:
-        df = df.groupby("classname", group_keys=False).apply(
-            lambda g: g.sample(min(len(g), limite), random_state=graine))
+        df = df.sample(frac=1, random_state=graine).groupby("classname").head(limite)
     return df.reset_index(drop=True)
 
 
 class ImagesConducteurs(Dataset):
     """Renvoie (image 3 x 224 x 224, numéro de classe 0..9) pour chaque ligne du tableau."""
 
-    def __init__(self, df, entrainement=False):
+    def __init__(self, df, entrainement=False, variante="base"):
         self.df = df.reset_index(drop=True)
         self.entrainement = entrainement
+        self.variante = variante
         self.indice_classe = {c: i for i, c in enumerate(CLASSES)}
 
     def __len__(self):
@@ -49,5 +49,5 @@ class ImagesConducteurs(Dataset):
             raise FileNotFoundError(f"Image illisible : {DOSSIER_IMAGES / r.classname / r.img}")
         # Un générateur aléatoire différent par image et par passage : augmentation variée
         rng = np.random.default_rng() if self.entrainement else None
-        x = preparer_image(img, entrainement=self.entrainement, rng=rng)
+        x = preparer_image(img, entrainement=self.entrainement, rng=rng, variante=self.variante)
         return torch.from_numpy(x), self.indice_classe[r.classname]

@@ -34,6 +34,7 @@ from torch.utils.data import DataLoader
 
 from jeu_de_donnees import ImagesConducteurs, lire_jeu
 from modeles import CANDIDATS, compter_parametres, creer_modele, degeler_tout, geler_corps
+from pretraitement import VARIANTES
 
 RACINE = Path(__file__).resolve().parent.parent
 DOSSIER_MODELES = RACINE / "models"
@@ -69,13 +70,18 @@ def une_epoque(modele, chargeur, critere, appareil, optimiseur=None, scaler=None
             "f1_macro": float(f1_score(vraies, predites, average="macro"))}
 
 
-def entrainer_un_modele(nom, args, appareil):
-    dossier = DOSSIER_MODELES / nom
+def nom_dossier(nom, variante):
+    """models/<modèle> pour la recette de base, models/<modèle>__<variante> pour l'étude d'ablation."""
+    return nom if variante == "base" else f"{nom}__{variante}"
+
+
+def entrainer_un_modele(nom, args, appareil, variante="base"):
+    dossier = DOSSIER_MODELES / nom_dossier(nom, variante)
     dossier.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(args.graine)
 
-    train = ImagesConducteurs(lire_jeu("train", args.limite, args.graine), entrainement=True)
-    val = ImagesConducteurs(lire_jeu("val", args.limite, args.graine), entrainement=False)
+    train = ImagesConducteurs(lire_jeu("train", args.limite, args.graine), entrainement=True, variante=variante)
+    val = ImagesConducteurs(lire_jeu("val", args.limite, args.graine), entrainement=False, variante=variante)
     options = dict(num_workers=args.workers, pin_memory=appareil == "cuda",
                    persistent_workers=args.workers > 0)
     charg_train = DataLoader(train, batch_size=args.batch, shuffle=True, drop_last=True, **options)
@@ -92,7 +98,7 @@ def entrainer_un_modele(nom, args, appareil):
         temps = [("gel", args.epoques_gel, args.lr_tete, True),
                  ("fine-tuning", args.epoques_fine, args.lr_fine, False)]
 
-    print(f"\n=== {nom} ({CANDIDATS[nom]}) – {len(train)} images d'entraînement, "
+    print(f"\n=== {nom} ({CANDIDATS[nom]}), variante « {variante} » – {len(train)} images d'entraînement, "
           f"{len(val)} de validation, appareil : {appareil}")
     historique, meilleur_f1, meilleure_epoque, debut, numero = [], -1.0, 0, time.time(), 0
     for nom_temps, nb_epoques, lr, gel in temps:
@@ -126,9 +132,12 @@ def entrainer_un_modele(nom, args, appareil):
                   f"F1 macro {m_val['f1_macro']:.3f}{'  ← meilleure' if meilleur else ''}"
                   f" | {ligne['duree_s']:.0f} s")
 
-    shutil.copy(RACINE / "config" / "pretraitement.json", dossier / "pretraitement.json")
+    recette = json.loads((RACINE / "config" / "pretraitement.json").read_text(encoding="utf-8"))
+    recette["variante"] = variante                 # la recette exacte voyage avec le modèle
+    (dossier / "pretraitement.json").write_text(json.dumps(recette, indent=2, ensure_ascii=False), encoding="utf-8")
     shutil.copy(RACINE / "config" / "split.json", dossier / "split.json")
-    infos = {"modele": nom, "role": CANDIDATS[nom], "meilleure_epoque": meilleure_epoque,
+    infos = {"modele": nom, "variante": variante, "dossier": dossier.name, "role": CANDIDATS[nom],
+             "meilleure_epoque": meilleure_epoque,
              "val_f1_macro": round(meilleur_f1, 4), "duree_min": round((time.time() - debut) / 60, 1),
              "appareil": appareil,
              "gpu": torch.cuda.get_device_name(0) if appareil == "cuda" else None,
@@ -153,19 +162,26 @@ def main():
     p.add_argument("--limite", type=int, default=None, help="images par classe (essai rapide)")
     p.add_argument("--graine", type=int, default=42)
     p.add_argument("--sans-poids", action="store_true", help="sans poids ImageNet (test du code uniquement)")
+    p.add_argument("--variante", default="base",
+                   help=f"prétraitement : {', '.join(VARIANTES)} ; « ablation » = toutes sur efficientnet_b0")
     args = p.parse_args()
 
     appareil = "cuda" if torch.cuda.is_available() else "cpu"
     if appareil == "cpu":
         print("ATTENTION : aucun GPU visible par PyTorch, l'entraînement sera très lent. "
               "Installer torch avec CUDA (voir requirements.txt).")
-    noms = ORDRE if args.modele == "tous" else [args.modele]
-    resume = [entrainer_un_modele(nom, args, appareil) for nom in noms]
+    if args.variante == "ablation":
+        # Étude d'ablation : chaque variante du cours sur EfficientNet-B0, comparée sur la validation
+        travaux = [("efficientnet_b0", v) for v in VARIANTES if v != "base"]
+    else:
+        noms = ORDRE if args.modele == "tous" else [args.modele]
+        travaux = [(nom, args.variante) for nom in noms]
+    resume = [entrainer_un_modele(nom, args, appareil, variante) for nom, variante in travaux]
 
     print("\nRésumé (F1 macro sur la validation, 4 conducteurs jamais vus)")
     print("-" * 60)
     for r in resume:
-        print(f"{r['modele']:<20} {r['val_f1_macro']:.3f}   (époque {r['meilleure_epoque']}, {r['duree_min']} min)")
+        print(f"{r['dossier']:<36} {r['val_f1_macro']:.3f}   (époque {r['meilleure_epoque']}, {r['duree_min']} min)")
     print("\nÉtape suivante : python src/evaluer.py")
 
 
