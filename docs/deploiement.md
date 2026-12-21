@@ -6,13 +6,17 @@ Terminal 1 – l'API :
 ```bat
 uvicorn api:app --app-dir src --port 8000
 ```
-Terminal 2 – l'interface React (Node.js 18 ou plus) :
+Terminal 2 – l'interface React (Node.js 20 ou plus), même pile que le TP3
+(React 19, Vite, Tailwind CSS 4, framer-motion, lucide-react, react-router) :
 ```bat
 cd app
 npm install
 npm run dev
 ```
-Ouvrir http://localhost:5173 (onglets « Caméra en direct » et « Analyser une image »).
+Ouvrir http://localhost:5173, créer un compte, puis « Conduite en direct » (webcam) ou
+« Analyser une image ». La base `data/drivesafely.db` (SQLite) est créée au premier lancement ;
+elle ne contient que des comptes et des nombres (classes, alertes), jamais d'images.
+Clé des jetons : variable `DRIVESAFELY_JWT_CLE` (sinon une clé de démonstration est utilisée).
 Documentation de l'API : http://localhost:8000/docs
 
 Démonstration sans navigateur, fenêtre OpenCV :
