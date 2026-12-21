@@ -61,3 +61,19 @@ class Predicteur:
                 "probas": {c: round(float(p), 4) for c, p in zip(CLASSES, probas)},
                 "temps_ms": round((time.perf_counter() - debut) * 1000, 1), "modele": self.nom,
                 "variante": self.variante}
+
+    def expliquer(self, img_bgr):
+        """Grad-CAM : image 224 x 224 (PNG encodé en base64) où le rouge = zones qui ont décidé."""
+        import base64
+
+        import cv2
+
+        from gradcam import GradCAM, superposer
+        if not hasattr(self, "_gradcam"):
+            self._gradcam = GradCAM(self.modele)
+        x = torch.from_numpy(preparer_image(img_bgr, entrainement=False, variante=self.variante))
+        cam, _ = self._gradcam.carte(x.unsqueeze(0).to(self.appareil))
+        petite = cv2.resize(img_bgr, (224, 224), interpolation=cv2.INTER_AREA)
+        rgb = superposer(petite, cam)
+        ok, png = cv2.imencode(".png", cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
+        return "data:image/png;base64," + base64.b64encode(png.tobytes()).decode("ascii")

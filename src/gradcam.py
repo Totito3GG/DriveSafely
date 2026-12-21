@@ -46,7 +46,8 @@ class GradCAM:
 
     def _garder(self, module, entree, sortie):
         self.activations = sortie
-        sortie.register_hook(lambda g: setattr(self, "gradients", g))   # gradient de la carte
+        if sortie.requires_grad:                       # seulement pendant le calcul Grad-CAM
+            sortie.register_hook(lambda g: setattr(self, "gradients", g))   # gradient de la carte
 
     def carte(self, x, classe=None):
         x = x.requires_grad_(True)
