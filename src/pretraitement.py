@@ -80,14 +80,84 @@ def normaliser(img, p=PARAMETRES):
 # ---------------------------------------------------------------------------
 # Le pipeline complet pour une image
 # ---------------------------------------------------------------------------
-def preparer_image(img_bgr, entrainement=False, rng=None, p=PARAMETRES):
-    """Image OpenCV (BGR, n'importe quelle taille) -> tableau 3 x 224 x 224 prêt pour le modèle."""
+# ---------------------------------------------------------------------------
+# Étape 5 (étude d'ablation) : variantes de prétraitement tirées du cours
+#   base         : la recette de l'étape 4
+#   couleur      : + correction gamma (ch. 4) et variation teinte / saturation en HSV (ch. 3)
+#                  à l'entraînement seulement
+#   contraste_y  : étirement de contraste (ch. 4) sur la luminance Y de l'espace YCbCr (ch. 2),
+#                  à l'entraînement ET à l'utilisation
+#   gris         : niveaux de gris (ch. 2), recopiés sur 3 canaux
+#   sobel        : norme du gradient de Sobel (ch. 4), recopiée sur 3 canaux
+# Plusieurs variantes se combinent avec « + » (ex. « contraste_y+couleur »).
+# ---------------------------------------------------------------------------
+VARIANTES = ["base", "couleur", "contraste_y", "gris", "sobel", "contraste_y+couleur"]
+
+
+def options_variante(variante):
+    options = set((variante or "base").split("+")) - {"base"}
+    inconnues = options - {"couleur", "contraste_y", "gris", "sobel"}
+    if inconnues:
+        raise ValueError(f"Variante inconnue : {inconnues}. Choix : {VARIANTES}")
+    return options
+
+
+def etirer_contraste_y(img_rgb, bas=1, haut=99):
+    """Ch. 4 : s = (r − r_min) / (r_max − r_min) × 255, appliqué à la luminance Y (YCbCr, ch. 2).
+    r_min et r_max = centiles 1 et 99 : un pixel très clair ou très sombre isolé ne fausse pas l'étirement."""
+    ycc = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2YCrCb)
+    y = ycc[:, :, 0].astype(np.float32)
+    r_min, r_max = np.percentile(y, [bas, haut])
+    if r_max - r_min > 1:
+        ycc[:, :, 0] = np.clip((y - r_min) / (r_max - r_min) * 255, 0, 255).astype(np.uint8)
+    return cv2.cvtColor(ycc, cv2.COLOR_YCrCb2RGB)
+
+
+def augmenter_couleur(img_rgb, rng):
+    """Ch. 4 : correction gamma s = 255 · (r / 255)^γ ; ch. 3 : teinte et saturation en HSV."""
+    gamma = rng.uniform(0.7, 1.4)
+    table = (255 * (np.arange(256) / 255) ** gamma).clip(0, 255).astype(np.uint8)
+    img = cv2.LUT(img_rgb, table)
+    hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV).astype(np.int16)
+    hsv[:, :, 0] = (hsv[:, :, 0] + rng.integers(-5, 6)) % 180            # teinte (OpenCV : 0 à 179)
+    hsv[:, :, 1] = np.clip(hsv[:, :, 1] * rng.uniform(0.8, 1.2), 0, 255)  # saturation
+    return cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2RGB)
+
+
+def en_gris(img_rgb):
+    gris = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2GRAY)
+    return cv2.merge([gris, gris, gris])
+
+
+def en_sobel(img_rgb):
+    """Ch. 4 : magnitude du gradient sqrt(Gx² + Gy²) avec les noyaux de Sobel 3 x 3."""
+    gris = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    gx = cv2.Sobel(gris, cv2.CV_32F, 1, 0, ksize=3)
+    gy = cv2.Sobel(gris, cv2.CV_32F, 0, 1, ksize=3)
+    mag = cv2.magnitude(gx, gy)
+    mag = (mag / max(float(mag.max()), 1e-6) * 255).astype(np.uint8)
+    return cv2.merge([mag, mag, mag])
+
+
+def preparer_image(img_bgr, entrainement=False, rng=None, p=PARAMETRES, variante="base"):
+    """Image OpenCV (BGR, n'importe quelle taille) -> tableau 3 x 224 x 224 prêt pour le modèle.
+    `variante` : voir VARIANTES ; la même variante doit servir à l'entraînement et à l'utilisation."""
+    options = options_variante(variante)
     largeur, hauteur = p["taille"]
     if img_bgr.shape[:2] != (hauteur, largeur):            # ex. image de la caméra en 640 x 480
         img_bgr = cv2.resize(img_bgr, (largeur, hauteur), interpolation=cv2.INTER_AREA)
     img = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)          # piège 1 : BGR -> RGB
     if entrainement:
-        img = augmenter(img, rng if rng is not None else np.random.default_rng(), p)
+        rng = rng if rng is not None else np.random.default_rng()
+        img = augmenter(img, rng, p)
+        if "couleur" in options:
+            img = augmenter_couleur(img, rng)
+    if "contraste_y" in options:
+        img = etirer_contraste_y(img)
+    if "gris" in options:
+        img = en_gris(img)
+    if "sobel" in options:
+        img = en_sobel(img)
     return normaliser(img, p)
 # ---------------------------------------------------------------------------
 # Aperçu : lancé directement, montre l'augmentation sur 3 vraies images
@@ -131,7 +201,3 @@ def apercu():
 
 if __name__ == "__main__":
     apercu()
-
-
-# ---------------------------------------------------------------------------
-# Aperçu : lancé

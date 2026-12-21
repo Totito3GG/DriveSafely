@@ -1,0 +1,5 @@
+modele,role,parametres,taille_mo,cpu_ms,cpu_images_s,gpu_ms,gpu_images_s,pretraitement_ms,machine,pytorch
+resnet50,Référence,23528522,94.3,44.1,22.7,4.33,231.0,1.07,"CPU : Intel64 Family 6 Model 186 Stepping 2, GenuineIntel (12 threads) · GPU : NVIDIA GeForce RTX 4060 Laptop GPU",2.7.1+cu118
+efficientnet_b0,Compromis,4020358,16.2,24.09,41.5,6.2,161.3,1.07,"CPU : Intel64 Family 6 Model 186 Stepping 2, GenuineIntel (12 threads) · GPU : NVIDIA GeForce RTX 4060 Laptop GPU",2.7.1+cu118
+mobilenet_v3_large,Temps réel,4214842,17.0,18.3,54.7,4.74,211.1,1.07,"CPU : Intel64 Family 6 Model 186 Stepping 2, GenuineIntel (12 threads) · GPU : NVIDIA GeForce RTX 4060 Laptop GPU",2.7.1+cu118
+petit_cnn,Témoin (sans transfert),391466,1.6,7.97,125.5,0.44,2261.9,1.07,"CPU : Intel64 Family 6 Model 186 Stepping 2, GenuineIntel (12 threads) · GPU : NVIDIA GeForce RTX 4060 Laptop GPU",2.7.1+cu118

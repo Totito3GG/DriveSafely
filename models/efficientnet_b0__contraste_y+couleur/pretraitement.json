@@ -1,0 +1,74 @@
+{
+  "version": "1.0",
+  "description": "Recette de prétraitement VigiDrive – lue par l'entraînement ET par l'application",
+  "taille": [
+    224,
+    224
+  ],
+  "interpolation": "INTER_AREA",
+  "ordre_couleurs": "RGB",
+  "moyenne": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "ecart_type": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "augmentation": {
+    "rotation_deg": 10,
+    "zoom": [
+      0.9,
+      1.1
+    ],
+    "decalage": 0.05,
+    "luminosite": 0.2,
+    "contraste": 0.2,
+    "retournement_horizontal": false
+  },
+  "classes": [
+    {
+      "code": "c0",
+      "nom": "Conduite sûre"
+    },
+    {
+      "code": "c1",
+      "nom": "SMS main droite"
+    },
+    {
+      "code": "c2",
+      "nom": "Téléphone main droite"
+    },
+    {
+      "code": "c3",
+      "nom": "SMS main gauche"
+    },
+    {
+      "code": "c4",
+      "nom": "Téléphone main gauche"
+    },
+    {
+      "code": "c5",
+      "nom": "Régler la radio"
+    },
+    {
+      "code": "c6",
+      "nom": "Boire"
+    },
+    {
+      "code": "c7",
+      "nom": "Attraper un objet à l'arrière"
+    },
+    {
+      "code": "c8",
+      "nom": "Se coiffer / se maquiller"
+    },
+    {
+      "code": "c9",
+      "nom": "Parler au passager"
+    }
+  ],
+  "variante": "contraste_y+couleur"
+}

@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+/* Couleurs et police du design : utilisables comme classes Tailwind
+   (ex. bg-fond, text-encre, bg-lavande, bg-rose...) */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+
+  --color-fond: #ece9ef;       /* fond de page gris lavande */
+  --color-encre: #141218;      /* noir de la barre latérale et des boutons */
+  --color-actif: #d9ccf7;      /* cercle de l'élément actif */
+  --color-accent: #c9b6f2;     /* accent lavande */
+  --color-violet: #8b5cf6;     /* accent violet */
+  --color-lavande: #d8cbf5;    /* pastels des en-têtes de cartes */
+  --color-rose: #f4c9e4;
+  --color-menthe: #cfebd5;
+  --color-bleu: #d6def8;
+  --color-gris: #6b6775;       /* texte secondaire (contraste suffisant sur blanc) */
+}
+
+body {
+  background-color: var(--color-fond);
+  color: var(--color-encre);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Focus visible au clavier sur tous les éléments interactifs */
+:focus-visible {
+  outline: 2px solid var(--color-violet);
+  outline-offset: 2px;
+}
+
+/* Masquer les flèches des champs nombre (on saisit au clavier) */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}

@@ -1,0 +1,7 @@
+{
+  "description": "Découpage par conducteur – chaque conducteur est dans un seul jeu",
+  "train": ["p012", "p014", "p016", "p022", "p024", "p026", "p039", "p042", "p045",
+            "p047", "p049", "p050", "p051", "p052", "p056", "p066", "p072", "p075"],
+  "val":   ["p015", "p035", "p061", "p081"],
+  "test":  ["p002", "p021", "p041", "p064"]
+}
